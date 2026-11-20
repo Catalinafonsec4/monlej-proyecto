@@ -4,6 +4,7 @@ import Login from "./pages/Login";
 import PanelAdmin from "./pages/PanelAdmin";
 import Resumen from "./pages/Resumen";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Inventario from "./pages/Inventario";
 
 export default function App() {
   return (
@@ -22,9 +23,10 @@ export default function App() {
         <Route index element={<Resumen />} />
         <Route path="pedidos" element={<h1>Pedidos</h1>} />
         <Route path="productos" element={<h1>Productos</h1>} />
-        <Route path="inventario" element={<h1>Inventario</h1>} />
+        <Route path="Inventario" element={<Inventario />} />
         <Route path="clientes" element={<h1>Clientes</h1>} />
         <Route path="configuracion" element={<h1>Configuración</h1>} />
+        
       </Route>
     </Routes>
   );
