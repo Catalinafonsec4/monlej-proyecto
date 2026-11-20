@@ -167,3 +167,15 @@
 .checks { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
 .checks label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; }
 .modal-botones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+
+/* ---------- Filtros ---------- */
+.filtros { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.filtros input, .filtros select {
+  padding: 10px 14px; border: 1px solid #ece2e5; border-radius: 999px;
+  background: #fff; font: 13px "Inter", sans-serif; color: #3a2a30;
+}
+.filtros input { flex: 1; min-width: 200px; }
+.filtros input:focus, .filtros select:focus {
+  outline: none; border-color: #b94e6a; box-shadow: 0 0 0 3px rgba(185, 78, 106, 0.12);
+}
