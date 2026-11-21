@@ -197,3 +197,5 @@
   border: 1px solid #f0e4e7; border-radius: 10px; background: #fdfafa;
 }
 .item-fila { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+
+a.btn-primary { text-decoration: none; display: inline-block; }
