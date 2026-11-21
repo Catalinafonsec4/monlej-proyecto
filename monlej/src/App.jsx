@@ -8,6 +8,7 @@ import Inventario from "./pages/Inventario";
 import Productos from "./pages/Productos";
 import Pedidos from "./pages/Pedidos";
 import Clientes from "./pages/Clientes";
+import Configuracion from "./pages/Configuracion";
 export default function App() {
   return (
     <Routes>
@@ -27,7 +28,7 @@ export default function App() {
         <Route path="productos" element={<Productos />} />
         <Route path="Inventario" element={<Inventario />} />
         <Route path="clientes" element={<Clientes />} />
-        <Route path="configuracion" element={<h1>Configuración</h1>} />
+        <Route path="configuracion" element={<Configuracion />} />
         
       </Route>
     </Routes>

@@ -35,8 +35,15 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  // Para que el nombre/correo nuevos se vean sin cerrar sesión
+  const actualizarUsuario = (datos) => {
+    const nuevo = { ...user, ...datos };
+    localStorage.setItem("user", JSON.stringify(nuevo));
+    setUser(nuevo);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, actualizarUsuario }}>
       {children}
     </AuthContext.Provider>
   );

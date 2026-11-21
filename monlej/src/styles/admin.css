@@ -205,3 +205,22 @@ a.btn-primary { text-decoration: none; display: inline-block; }
 .ayuda { margin: 8px 0 0; font-size: 11px; color: #8a7580; }
 a.card.stat { text-decoration: none; color: inherit; }
 a.card.stat:hover { border-color: #e9c3cd; }
+
+/* ---------- Configuración ---------- */
+.config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.form-config { display: flex; flex-direction: column; }
+.form-config label { margin: 12px 0 6px; font-size: 12px; font-weight: 600; }
+.form-config input:not([type="checkbox"]) {
+  padding: 10px 12px; border: 1px solid #ece2e5; border-radius: 8px;
+  font: 13px "Inter", sans-serif; color: #3a2a30;
+}
+.form-config input:focus {
+  outline: none; border-color: #b94e6a; box-shadow: 0 0 0 3px rgba(185, 78, 106, 0.12);
+}
+.form-config .btn-primary { align-self: flex-start; margin-top: 18px; }
+.form-config .check-filtro { font-weight: 400; margin-top: 14px; }
+.mensaje-ok {
+  margin: 12px 0 0; padding: 8px 12px; border-radius: 8px;
+  background: #e8f1ea; color: #2f6b49; font-size: 12px;
+}
+.form-config .login-error { margin: 12px 0 0; }
