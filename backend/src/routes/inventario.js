@@ -99,14 +99,19 @@ router.get("/telas", async (req, res) => {
   }
 });
 
+
 router.post("/telas", async (req, res) => {
   try {
-    const { nombre, tipo, imagen_url, disponible } = req.body;
+    const { nombre, tipo, imagen_url, disponible, stock, stock_minimo, unidad } = req.body;
     if (!nombre?.trim()) return res.status(400).json({ message: "El nombre es obligatorio" });
+    if (Number(stock) < 0 || Number(stock_minimo) < 0)
+      return res.status(400).json({ message: "El stock no puede ser negativo" });
+
     const r = await pool.query(
-      `insert into telas_disenos (nombre, tipo, imagen_url, disponible)
-       values ($1, $2, $3, $4) returning *`,
-      [nombre.trim(), tipo || null, imagen_url || null, disponible !== false]
+      `insert into telas_disenos (nombre, tipo, imagen_url, disponible, stock, stock_minimo, unidad)
+       values ($1, $2, $3, $4, $5, $6, $7) returning *`,
+      [nombre.trim(), tipo || null, imagen_url || null, disponible !== false,
+       Number(stock) || 0, Number(stock_minimo) || 0, unidad?.trim() || "metros"]
     );
     res.status(201).json(r.rows[0]);
   } catch (err) {
@@ -116,12 +121,17 @@ router.post("/telas", async (req, res) => {
 
 router.put("/telas/:id", async (req, res) => {
   try {
-    const { nombre, tipo, imagen_url, disponible } = req.body;
+    const { nombre, tipo, imagen_url, disponible, stock, stock_minimo, unidad } = req.body;
     if (!nombre?.trim()) return res.status(400).json({ message: "El nombre es obligatorio" });
+    if (Number(stock) < 0 || Number(stock_minimo) < 0)
+      return res.status(400).json({ message: "El stock no puede ser negativo" });
+
     const r = await pool.query(
-      `update telas_disenos set nombre = $1, tipo = $2, imagen_url = $3, disponible = $4
-       where id = $5 returning *`,
-      [nombre.trim(), tipo || null, imagen_url || null, !!disponible, req.params.id]
+      `update telas_disenos set nombre = $1, tipo = $2, imagen_url = $3, disponible = $4,
+         stock = $5, stock_minimo = $6, unidad = $7
+       where id = $8 returning *`,
+      [nombre.trim(), tipo || null, imagen_url || null, !!disponible,
+       Number(stock) || 0, Number(stock_minimo) || 0, unidad?.trim() || "metros", req.params.id]
     );
     if (!r.rowCount) return res.status(404).json({ message: "No encontrado" });
     res.json(r.rows[0]);

@@ -1,16 +1,25 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../services/api";
 
-const telaVacia = { nombre: "", tipo: "", imagen_url: "", disponible: true };
+const telaVacia = {
+  nombre: "", tipo: "", imagen_url: "", disponible: true,
+  stock: 0, stock_minimo: 0, unidad: "metros",
+};
+
+const esBajo = (t) => Number(t.stock_minimo) > 0 && Number(t.stock) <= Number(t.stock_minimo);
+const cantidad = (n) => Number(n).toLocaleString("es-CL");
 
 export default function Inventario() {
+  const [params] = useSearchParams();
   const [telas, setTelas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
   const [busqueda, setBusqueda] = useState("");
+  const [soloBajo, setSoloBajo] = useState(params.get("filtro") === "bajo");
 
-  const [formulario, setFormulario] = useState(null); // null = cerrado
+  const [formulario, setFormulario] = useState(null);
   const [editandoId, setEditandoId] = useState(null);
   const [errorForm, setErrorForm] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -28,8 +37,12 @@ export default function Inventario() {
 
   useEffect(() => { cargar(); }, []);
 
-  const visibles = telas.filter((t) =>
-    t.nombre.toLowerCase().includes(busqueda.toLowerCase())
+  const cantidadBajo = telas.filter((t) => t.disponible && esBajo(t)).length;
+
+  const visibles = telas.filter(
+    (t) =>
+      t.nombre.toLowerCase().includes(busqueda.toLowerCase()) &&
+      (!soloBajo || esBajo(t))
   );
 
   const abrirNuevo = () => {
@@ -41,11 +54,7 @@ export default function Inventario() {
   const abrirEditar = (t) => {
     setEditandoId(t.id);
     setErrorForm("");
-    setFormulario({
-      ...t,
-      tipo: t.tipo ?? "",
-      imagen_url: t.imagen_url ?? "",
-    });
+    setFormulario({ ...t, tipo: t.tipo ?? "", imagen_url: t.imagen_url ?? "" });
   };
 
   const cerrar = () => setFormulario(null);
@@ -85,18 +94,18 @@ export default function Inventario() {
       <header className="admin-header">
         <div>
           <h1>Inventario</h1>
-          <p>Telas y diseños disponibles</p>
+          <p>Telas, diseños y materiales con su stock</p>
         </div>
         <button className="btn-primary" onClick={abrirNuevo}>+ Agregar tela o diseño</button>
       </header>
 
       <div className="filtros">
-        <input
-          type="search"
-          placeholder="Buscar por nombre..."
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-        />
+        <input type="search" placeholder="Buscar por nombre..."
+          value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        <select value={soloBajo ? "bajo" : ""} onChange={(e) => setSoloBajo(e.target.value === "bajo")}>
+          <option value="">Todo el inventario</option>
+          <option value="bajo">Solo stock bajo ({cantidadBajo})</option>
+        </select>
       </div>
 
       <div className="card">
@@ -106,7 +115,10 @@ export default function Inventario() {
         {!cargando && !error && (
           <table className="tabla">
             <thead>
-              <tr><th>Nombre</th><th>Tipo</th><th>Imagen</th><th>Estado</th><th></th></tr>
+              <tr>
+                <th>Nombre</th><th>Tipo</th><th>Imagen</th>
+                <th>Stock</th><th>Mínimo</th><th>Estado</th><th></th>
+              </tr>
             </thead>
             <tbody>
               {visibles.map((t) => (
@@ -118,6 +130,13 @@ export default function Inventario() {
                       ? <img className="miniatura" src={t.imagen_url} alt={t.nombre} />
                       : "—"}
                   </td>
+                  <td>
+                    <strong className={esBajo(t) ? "stock-bajo" : ""}>
+                      {cantidad(t.stock)} {t.unidad}
+                    </strong>
+                    {esBajo(t) && <span className="badge alerta">Stock bajo</span>}
+                  </td>
+                  <td>{Number(t.stock_minimo) > 0 ? `${cantidad(t.stock_minimo)} ${t.unidad}` : "—"}</td>
                   <td>
                     <span className={"dot " + (t.disponible ? "dot-green" : "dot-gray")}>
                       {t.disponible ? "Disponible" : "No disponible"}
@@ -131,10 +150,12 @@ export default function Inventario() {
               ))}
               {!visibles.length && (
                 <tr>
-                  <td colSpan="5">
-                    {telas.length
-                      ? "Ninguna tela coincide con la búsqueda."
-                      : "Aún no hay telas o diseños. Agrega el primero."}
+                  <td colSpan="7">
+                    {soloBajo
+                      ? "No hay materiales con stock bajo."
+                      : telas.length
+                        ? "Nada coincide con la búsqueda."
+                        : "Aún no hay telas o diseños. Agrega el primero."}
                   </td>
                 </tr>
               )}
@@ -159,6 +180,29 @@ export default function Inventario() {
             <label>URL de la imagen</label>
             <input value={formulario.imagen_url} placeholder="https://..."
               onChange={(e) => cambiar("imagen_url", e.target.value)} />
+
+            <div className="item-fila">
+              <div>
+                <label>Stock</label>
+                <input type="number" min="0" step="0.01" value={formulario.stock}
+                  onChange={(e) => cambiar("stock", e.target.value)} />
+              </div>
+              <div>
+                <label>Stock mínimo</label>
+                <input type="number" min="0" step="0.01" value={formulario.stock_minimo}
+                  onChange={(e) => cambiar("stock_minimo", e.target.value)} />
+              </div>
+              <div>
+                <label>Unidad</label>
+                <select value={formulario.unidad} onChange={(e) => cambiar("unidad", e.target.value)}>
+                  <option value="metros">metros</option>
+                  <option value="unidades">unidades</option>
+                  <option value="kilos">kilos</option>
+                  <option value="conos">conos</option>
+                </select>
+              </div>
+            </div>
+            <p className="ayuda">Cuando el stock llegue al mínimo (o baje de él), aparecerá como "Stock bajo". Con mínimo 0 no se avisa.</p>
 
             <div className="checks">
               <label><input type="checkbox" checked={formulario.disponible}

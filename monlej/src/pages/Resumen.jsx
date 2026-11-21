@@ -77,10 +77,12 @@ export default function Resumen() {
       nota: `${datos.entregasHoy} para hoy`,
     },
     {
-      etiqueta: "Productos activos",
-      valor: datos.productosActivos,
-      nota: `${datos.productosDestacados} destacados`,
-    },
+    etiqueta: "Stock bajo",
+    valor: datos.stockBajo,
+    nota: datos.stockBajo ? "Requiere atención" : "Todo en orden",
+    alerta: datos.stockBajo > 0,
+    enlace: "/admin/inventario?filtro=bajo",
+  },
   ];
 
   const filasProduccion = [
@@ -96,14 +98,21 @@ export default function Resumen() {
       {cabecera}
 
       <section className="stats">
-        {estadisticas.map((e) => (
-          <div className="card stat" key={e.etiqueta}>
-            <span className="stat-label">{e.etiqueta}</span>
-            <strong className="stat-value">{e.valor}</strong>
-            <span className="stat-note">{e.nota}</span>
-          </div>
-        ))}
-      </section>
+  {estadisticas.map((e) => {
+    const contenido = (
+      <>
+        <span className="stat-label">{e.etiqueta}</span>
+        <strong className="stat-value">{e.valor}</strong>
+        <span className={"stat-note" + (e.alerta ? " warn" : "")}>{e.nota}</span>
+      </>
+    );
+    return e.enlace ? (
+      <Link to={e.enlace} className="card stat" key={e.etiqueta}>{contenido}</Link>
+    ) : (
+      <div className="card stat" key={e.etiqueta}>{contenido}</div>
+    );
+  })}
+</section>
 
       <section className="admin-grid">
         <div className="card">

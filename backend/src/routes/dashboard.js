@@ -11,7 +11,7 @@ const MES = "date_trunc('month', now() at time zone 'America/Santiago')";
 
 router.get("/", async (req, res) => {
   try {
-    const [stats, produccion, recientes, proxima, productos] = await Promise.all([
+    const [stats, produccion, recientes, proxima, productos, stockBajo] = await Promise.all([
       pool.query(`
         select
           count(*) filter (where estado not in ('entregado','cancelado')) as activos,
@@ -64,6 +64,11 @@ router.get("/", async (req, res) => {
         select count(*) filter (where activo) as activos,
                count(*) filter (where activo and destacado) as destacados
         from productos`),
+
+      pool.query(`
+        select count(*) as bajos
+        from telas_disenos
+        where disponible and stock_minimo > 0 and stock <= stock_minimo`),
     ]);
 
     const s = stats.rows[0];
@@ -80,6 +85,7 @@ router.get("/", async (req, res) => {
       entregasHoy: Number(s.entregas_hoy),
       productosActivos: Number(productos.rows[0].activos),
       productosDestacados: Number(productos.rows[0].destacados),
+      stockBajo: Number(stockBajo.rows[0].bajos),
       produccion: {
         por_confirmar: porEstado.por_confirmar ?? 0,
         en_corte: porEstado.en_corte ?? 0,

@@ -199,3 +199,9 @@
 .item-fila { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
 
 a.btn-primary { text-decoration: none; display: inline-block; }
+
+.stock-bajo { color: #b3263f; }
+.badge.alerta { background: #fdecef; color: #b3263f; }
+.ayuda { margin: 8px 0 0; font-size: 11px; color: #8a7580; }
+a.card.stat { text-decoration: none; color: inherit; }
+a.card.stat:hover { border-color: #e9c3cd; }
