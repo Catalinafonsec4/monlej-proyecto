@@ -179,3 +179,21 @@
 .filtros input:focus, .filtros select:focus {
   outline: none; border-color: #b94e6a; box-shadow: 0 0 0 3px rgba(185, 78, 106, 0.12);
 }
+
+/* ---------- Pedidos ---------- */
+.modal.ancho { max-width: 640px; }
+.estado-select {
+  border: none; background: transparent; cursor: pointer;
+  font: 600 12px "Inter", sans-serif; color: inherit;
+}
+.estado-select option { color: #3a2a30; }
+.detalle-linea { margin: 4px 0 10px; font-size: 13px; color: #6b5560; }
+.nota { display: block; margin-top: 2px; color: #8a7580; }
+.total-linea { margin: 16px 0 0; text-align: right; font-size: 14px; }
+.cliente-nuevo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.item-caja {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px; margin-bottom: 10px;
+  border: 1px solid #f0e4e7; border-radius: 10px; background: #fdfafa;
+}
+.item-fila { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }

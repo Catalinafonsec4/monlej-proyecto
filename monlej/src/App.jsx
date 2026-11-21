@@ -6,7 +6,7 @@ import Resumen from "./pages/Resumen";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Inventario from "./pages/Inventario";
 import Productos from "./pages/Productos";
-
+import Pedidos from "./pages/Pedidos";
 export default function App() {
   return (
     <Routes>
@@ -22,7 +22,7 @@ export default function App() {
         }
       >
         <Route index element={<Resumen />} />
-        <Route path="pedidos" element={<h1>Pedidos</h1>} />
+        <Route path="pedidos" element={<Pedidos />} />
         <Route path="productos" element={<Productos />} />
         <Route path="Inventario" element={<Inventario />} />
         <Route path="clientes" element={<h1>Clientes</h1>} />

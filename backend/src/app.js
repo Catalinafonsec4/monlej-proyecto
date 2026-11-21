@@ -12,5 +12,6 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/inventario", require("./routes/inventario"));
+app.use("/api/pedidos", require("./routes/pedidos"));
 
 module.exports = app;
