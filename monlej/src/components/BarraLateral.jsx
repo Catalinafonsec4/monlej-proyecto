@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const enlaces = [
@@ -11,7 +11,13 @@ const enlaces = [
 ];
 
 export default function BarraLateral() {
-  const { usuario, cerrarSesion } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const salir = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
 
   return (
     <aside className="sidebar">
@@ -34,15 +40,16 @@ export default function BarraLateral() {
       </nav>
 
       <div className="sidebar-user">
-        <div className="sidebar-avatar">{usuario?.nombre?.[0]}</div>
+        <div className="sidebar-avatar">{user?.nombre?.[0]}</div>
         <div>
-          <strong>{usuario?.nombre}</strong>
+          <strong>{user?.nombre}</strong>
           <span>Administradora</span>
         </div>
-        <button onClick={cerrarSesion} title="Cerrar sesión" className="sidebar-logout">
-          ⎋
-        </button>
       </div>
+
+      <button className="sidebar-salir" onClick={salir}>
+        Cerrar sesión
+      </button>
     </aside>
   );
 }

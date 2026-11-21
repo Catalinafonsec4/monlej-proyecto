@@ -224,3 +224,15 @@ a.card.stat:hover { border-color: #e9c3cd; }
   background: #e8f1ea; color: #2f6b49; font-size: 12px;
 }
 .form-config .login-error { margin: 12px 0 0; }
+.sidebar-salir {
+  margin: 6px 8px 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  background: transparent;
+  color: #f2b8c6;
+  font: 600 13px "Inter", sans-serif;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.sidebar-salir:hover { background: rgba(255, 255, 255, 0.1); }
