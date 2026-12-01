@@ -6,7 +6,7 @@ import {
     useReserva,
     formatearPrecioCLP,
 } from '../context/Reserva';
-
+import { cld } from '../utils/cloudinary';
 // Categorías variadas para agrupar
 const CATEGORIAS = [
     'Disfraces y Temáticos',
@@ -28,7 +28,7 @@ const OTROS_MOCK = [
         categoria: 'Disfraces y Temáticos',
         precio: 32000,
         stock: 4,
-        imagen: '/images/otros/vestido-jengibre.jpg',
+        imagen: 'O3_ehyahc',
     },
     {
         id: 'otros-2',
@@ -37,7 +37,7 @@ const OTROS_MOCK = [
         categoria: 'Disfraces y Temáticos',
         precio: 45000,
         stock: 3,
-        imagen: '/images/otros/traje-kpop.jpg',
+        imagen: 'Acc5_xbdpyz',
     },
     {
         id: 'otros-3',
@@ -46,7 +46,7 @@ const OTROS_MOCK = [
         categoria: 'Pijamas',
         precio: 16000,
         stock: 10,
-        imagen: '/images/otros/pijama.jpg',
+        imagen: 'Acc1_uwwlum',
     },
     {
         id: 'otros-4',
@@ -55,7 +55,7 @@ const OTROS_MOCK = [
         categoria: 'Vestidos de verano',
         precio: 22000,
         stock: 6,
-        imagen: '/images/otros/vestido-verano.jpg',
+        imagen: 'o2_serwom',
     },
     {
         id: 'otros-5',
@@ -64,7 +64,7 @@ const OTROS_MOCK = [
         categoria: 'Camisas y Blusas',
         precio: 19000,
         stock: 5,
-        imagen: '/images/otros/camisa.jpg',
+        imagen: 'O6_uupv98',
     },
     {
         id: 'otros-6',
@@ -73,7 +73,7 @@ const OTROS_MOCK = [
         categoria: 'Pijamas',
         precio: 13000,
         stock: 0,
-        imagen: '/images/otros/pijama-infantil.jpg',
+        imagen: 'O7_r3dghs',
     },
 ];
 
@@ -238,10 +238,12 @@ export default function Otros() {
                                     className="bg-white rounded-2xl p-5 shadow-sm border border-rosa-acento/25 hover:border-rosa-acento hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-5"
                                 >
                                     {/* Contenedor de imagen a la izquierda */}
+                                  
                                     <div className="w-full sm:w-44 h-48 shrink-0 rounded-xl bg-rosa-pastel border border-rosa-acento/25 overflow-hidden flex items-center justify-center">
                                         <img
-                                            src={item.imagen}
+                                            src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
                                             alt={`${item.nombre} T${item.talla}`}
+                                            loading="lazy"
                                             className="w-full h-full object-cover"
                                             onError={(e) => {
                                                 e.currentTarget.style.display = 'none';

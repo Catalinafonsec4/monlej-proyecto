@@ -6,7 +6,7 @@ import {
     useReserva,
     formatearPrecioCLP,
 } from '../context/Reserva';
-
+import { cld } from '../utils/cloudinary';
 const COLEGIOS = [
     'Liceo las araucarias',
     'Patricio Chavez',
@@ -37,7 +37,7 @@ const UNIFORMES_MOCK = [
         prenda: 'Buzo',
         precio: 38000,
         stock: 8,
-        imagen: '/images/uniformes/buzo.jpg',
+        imagen: 'RR_khfida',
     },
     {
         id: 2,
@@ -47,7 +47,7 @@ const UNIFORMES_MOCK = [
         prenda: 'Polera manga corta',
         precio: 14000,
         stock: 12,
-        imagen: '/images/uniformes/polera-corta.jpg',
+        imagen: 'LLA_iefdkq',
     },
     {
         id: 3,
@@ -57,7 +57,7 @@ const UNIFORMES_MOCK = [
         prenda: 'Pantalón',
         precio: 18000,
         stock: 5,
-        imagen: '/images/uniformes/pantalon.jpg',
+        imagen: 'LCR_nlecvn',
     },
     {
         id: 4,
@@ -67,7 +67,7 @@ const UNIFORMES_MOCK = [
         prenda: 'Poleron',
         precio: 25000,
         stock: 0,
-        imagen: '/images/uniformes/poleron.jpg',
+        imagen: 'SA_zvlzdp',
     },
 ];
 
@@ -260,10 +260,12 @@ export default function Uniformes() {
                                     className="bg-white rounded-2xl p-5 shadow-sm border border-rosa-acento/25 hover:border-rosa-acento hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-5"
                                 >
                                     {/* Contenedor de imagen a la izquierda */}
+                                                                        {/* Contenedor de imagen a la izquierda */}
                                     <div className="w-full sm:w-44 h-48 shrink-0 rounded-xl bg-rosa-pastel border border-rosa-acento/25 overflow-hidden flex items-center justify-center">
                                         <img
-                                            src={item.imagen}
+                                            src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
                                             alt={`${item.nombre} T${item.talla}`}
+                                            loading="lazy"
                                             className="w-full h-full object-cover"
                                             onError={(e) => {
                                                 e.currentTarget.style.display = 'none';

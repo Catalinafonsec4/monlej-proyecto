@@ -2,6 +2,10 @@ import Navbar from '../components/user/Navbar';
 import Footer from '../components/user/Footer';
 import Mapa from '../components/user/Mapa';
 import Carrusel from '../components/user/Carrusel';
+import { cld } from '../utils/cloudinary';
+
+// Public ID de Cloudinary (cópialo exacto desde la Media Library)
+const IMAGEN_TALLER = 'taller-imagen-taller_vqnfvs';
 
 export default function Home() {
   return (
@@ -20,7 +24,7 @@ export default function Home() {
         {/* Sección "Mi historia" */}
         <section className="bg-white p-6 md:p-10 rounded-2xl shadow-sm border border-rosa-acento/20">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-            
+
             {/* Columna de Texto */}
             <div className="space-y-4">
               <h2 className="text-3xl font-bold text-rosa-vino">Mi Historia</h2>
@@ -32,7 +36,17 @@ export default function Home() {
 
             {/* Columna de la Imagen del Taller */}
             <div className="w-full h-72 md:h-80 rounded-xl overflow-hidden shadow-md bg-rosa-pastel border border-rosa-acento/30 flex items-center justify-center">
-              <span className="text-rosa-vino/60 font-medium">[ Imagen del Taller ]</span>
+              {IMAGEN_TALLER ? (
+                <img
+                  src={cld(IMAGEN_TALLER, 'f_auto,q_auto,w_800,h_640,c_fill,g_auto')}
+                  alt="Imagen del taller"
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                />
+              ) : (
+                <span className="text-rosa-vino/60 font-medium">[ Imagen del Taller ]</span>
+              )}
             </div>
           </div>
         </section>
@@ -54,7 +68,7 @@ export default function Home() {
 
       {/* Pie de página */}
       <Footer />
-      
+
     </div>
   );
 }

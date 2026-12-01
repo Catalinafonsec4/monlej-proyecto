@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../services/api";
+import SubirImagen from "../components/SubirImagen";
 
 const telaVacia = {
   nombre: "", tipo: "", imagen_url: "", disponible: true,
@@ -266,9 +267,12 @@ export default function Inventario() {
             <input value={formulario.tipo} placeholder="Ej: tela, bordado, estampado"
               onChange={(e) => cambiar("tipo", e.target.value)} />
 
-            <label>URL de la imagen</label>
-            <input value={formulario.imagen_url} placeholder="https://..."
-              onChange={(e) => cambiar("imagen_url", e.target.value)} />
+            <label>Imagen</label>
+            <SubirImagen
+              valor={formulario.imagen_url}
+              carpeta="telas"
+              onSubida={(url) => cambiar("imagen_url", url)}
+            />
 
             <div className="item-fila">
               <div>

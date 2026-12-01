@@ -6,7 +6,7 @@ import {
     useReserva,
     formatearPrecioCLP,
 } from '../context/Reserva';
-
+import { cld } from '../utils/cloudinary';
 const GENEROS = ['Niña', 'Niño'];
 
 const PRENDAS = [
@@ -29,7 +29,7 @@ const INFANTIL_MOCK = [
         genero: 'Niña',
         precio: 18000,
         stock: 5,
-        imagen: '/images/infantil/vestido-nina.jpg',
+        imagen: 'Inf5_ch7qry',
     },
     {
         id: 'infantil-2',
@@ -39,7 +39,7 @@ const INFANTIL_MOCK = [
         genero: 'Niña',
         precio: 8000,
         stock: 9,
-        imagen: '/images/infantil/falda-nina.jpg',
+        imagen: 'Inf4_c1dzcr',
     },
     {
         id: 'infantil-3',
@@ -49,7 +49,7 @@ const INFANTIL_MOCK = [
         genero: 'Niña',
         precio: 7000,
         stock: 12,
-        imagen: '/images/infantil/calza.jpg',
+        imagen: 'Inf1_tokrjy',
     },
     {
         id: 'infantil-4',
@@ -59,7 +59,7 @@ const INFANTIL_MOCK = [
         genero: 'Niño',
         precio: 14000,
         stock: 0,
-        imagen: '/images/infantil/casaca.jpg',
+        imagen: 'Inf2_qzp7vn',
     },
 ];
 
@@ -252,10 +252,12 @@ export default function Infantil() {
                                     className="bg-white rounded-2xl p-5 shadow-sm border border-rosa-acento/25 hover:border-rosa-acento hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-5"
                                 >
                                     {/* Contenedor de imagen a la izquierda */}
+                                    {/* Contenedor de imagen a la izquierda */}
                                     <div className="w-full sm:w-44 h-48 shrink-0 rounded-xl bg-rosa-pastel border border-rosa-acento/25 overflow-hidden flex items-center justify-center">
                                         <img
-                                            src={item.imagen}
+                                            src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
                                             alt={`${item.nombre} T${item.talla}`}
+                                            loading="lazy"
                                             className="w-full h-full object-cover"
                                             onError={(e) => {
                                                 e.currentTarget.style.display = 'none';

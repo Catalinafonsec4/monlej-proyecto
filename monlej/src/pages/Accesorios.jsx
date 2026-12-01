@@ -6,7 +6,7 @@ import {
     useReserva,
     formatearPrecioCLP,
 } from '../context/Reserva';
-
+import { cld } from '../utils/cloudinary';
 // Categorías de accesorios disponibles para filtrar
 const TIPOS_ACCESORIO = [
     'Lazos para el cabello',
@@ -31,7 +31,7 @@ const ACCESORIOS_MOCK = [
         tipo: 'Lazos para el cabello',
         precio: 4500,
         stock: 15,
-        imagen: '/images/accesorios/lazo.jpg',
+        imagen: 'Acc4_kvzwou',
     },
     {
         id: 'accesorios-2',
@@ -40,7 +40,7 @@ const ACCESORIOS_MOCK = [
         tipo: 'Scrunchies',
         precio: 3000,
         stock: 20,
-        imagen: '/images/accesorios/scrunchie.jpg',
+        imagen: 'Acc4_kxuofa',
     },
     {
         id: 'accesorios-3',
@@ -49,7 +49,7 @@ const ACCESORIOS_MOCK = [
         tipo: 'Llaveros',
         precio: 3500,
         stock: 14,
-        imagen: '/images/accesorios/llavero.jpg',
+        imagen: 'Acc2_iey1bh',
     },
     {
         id: 'accesorios-4',
@@ -58,7 +58,7 @@ const ACCESORIOS_MOCK = [
         tipo: 'Bolsos',
         precio: 14000,
         stock: 7,
-        imagen: '/images/accesorios/bolso.jpg',
+        imagen: 'Acc1_rcqzeu',
     },
     {
         id: 'accesorios-5',
@@ -67,7 +67,7 @@ const ACCESORIOS_MOCK = [
         tipo: 'Bolsos de computador',
         precio: 22000,
         stock: 4,
-        imagen: '/images/accesorios/bolso-computador.jpg',
+        imagen: 'Acc3_xywnw1',
     },
     {
         id: 'accesorios-6',
@@ -76,7 +76,7 @@ const ACCESORIOS_MOCK = [
         tipo: 'Porta tazas',
         precio: 5000,
         stock: 10,
-        imagen: '/images/accesorios/porta-tazas.jpg',
+        imagen: 'Acc5_vvwwbn',
     },
     {
         id: 'accesorios-7',
@@ -85,7 +85,7 @@ const ACCESORIOS_MOCK = [
         tipo: 'Estuches',
         precio: 7500,
         stock: 6,
-        imagen: '/images/accesorios/estuche.jpg',
+        imagen: 'Acc1_rcqzeu',
     },
     {
         id: 'accesorios-8',
@@ -94,7 +94,7 @@ const ACCESORIOS_MOCK = [
         tipo: 'Cintillos',
         precio: 6000,
         stock: 0,
-        imagen: '/images/accesorios/cintillo.jpg',
+        imagen: 'Acc6_wvmoge',
     },
 ];
 
@@ -261,10 +261,12 @@ export default function Accesorios() {
                                     className="bg-white rounded-2xl p-5 shadow-sm border border-rosa-acento/25 hover:border-rosa-acento hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-5"
                                 >
                                     {/* Contenedor de imagen a la izquierda */}
+                                    
                                     <div className="w-full sm:w-44 h-48 shrink-0 rounded-xl bg-rosa-pastel border border-rosa-acento/25 overflow-hidden flex items-center justify-center">
                                         <img
-                                            src={item.imagen}
-                                            alt={`${item.nombre} (${item.formato})`}
+                                            src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
+                                            alt={`${item.nombre} T${item.talla}`}
+                                            loading="lazy"
                                             className="w-full h-full object-cover"
                                             onError={(e) => {
                                                 e.currentTarget.style.display = 'none';
