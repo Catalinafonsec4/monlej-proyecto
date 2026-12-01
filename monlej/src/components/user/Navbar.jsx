@@ -38,7 +38,7 @@ export default function Navbar() {
         <>
             <nav className="bg-rosa-pastel w-full px-8 py-4 flex items-center justify-between shadow-sm border-b-2 border-rosa-acento">
                 {/* Logo Monlej: lleva al Home ("/") */}
-                <div onClick={() => navigate('/')} className="flex items-center cursor-pointer">
+                <div onClick={() => navigate('/login')} className="flex items-center cursor-pointer">
                     <img src={Logo} alt="Monlej Logo" className="h-16 w-auto object-contain" />
                 </div>
 
