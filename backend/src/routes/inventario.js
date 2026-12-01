@@ -119,6 +119,25 @@ router.post("/telas", async (req, res) => {
   }
 });
 
+
+router.patch("/telas/:id/stock", async (req, res) => {
+  try {
+    const delta = Number(req.body.delta);
+    if (!Number.isFinite(delta) || delta === 0)
+      return res.status(400).json({ message: "Cantidad inválida" });
+
+    const r = await pool.query(
+      `update telas_disenos
+         set stock = greatest(0, stock + $1)
+       where id = $2 returning *`,
+      [delta, req.params.id]
+    );
+    if (!r.rowCount) return res.status(404).json({ message: "No encontrado" });
+    res.json(r.rows[0]);
+  } catch (err) {
+    manejarError(res, err);
+  }
+});
 router.put("/telas/:id", async (req, res) => {
   try {
     const { nombre, tipo, imagen_url, disponible, stock, stock_minimo, unidad } = req.body;
@@ -147,6 +166,53 @@ router.delete("/telas/:id", async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     manejarError(res, err);
+  }
+});
+
+
+router.post("/productos/importar", async (req, res) => {
+  const { productos } = req.body;
+  if (!Array.isArray(productos) || !productos.length)
+    return res.status(400).json({ message: "El archivo no trae productos" });
+
+  const db = await pool.connect();
+  try {
+    const cats = await db.query("select id, nombre from categorias");
+    const mapaCat = new Map(cats.rows.map((c) => [c.nombre.trim().toLowerCase(), c.id]));
+
+    const errores = [];
+    const listos = productos.map((p, i) => {
+      const fila = i + 2; // fila en el Excel (la 1 es el encabezado)
+      const categoriaId = mapaCat.get(String(p.categoria ?? "").trim().toLowerCase());
+      const precio = Number(String(p.precio).replace(/[$.\s]/g, ""));
+      if (!p.nombre) errores.push(`Fila ${fila}: falta el nombre`);
+      if (!categoriaId) errores.push(`Fila ${fila}: la categoría "${p.categoria}" no existe`);
+      if (!Number.isFinite(precio) || precio < 0) errores.push(`Fila ${fila}: precio inválido`);
+      return { ...p, categoriaId, precio };
+    });
+
+    if (errores.length)
+  return res.status(400).json({
+    message: "No se importó nada. " + errores.slice(0, 5).join(" | "),
+  });
+
+    await db.query("begin");
+    for (const p of listos) {
+      await db.query(
+        `insert into productos (categoria_id, nombre, descripcion, precio, personalizable, destacado, activo)
+         values ($1, $2, $3, $4, $5, $6, $7)`,
+        [p.categoriaId, String(p.nombre).trim(), p.descripcion || null, p.precio,
+         !!p.personalizable, !!p.destacado, p.activo !== false]
+      );
+    }
+    await db.query("commit");
+    res.status(201).json({ insertados: listos.length });
+  } catch (err) {
+    await db.query("rollback").catch(() => {});
+    console.error(err);
+    res.status(500).json({ message: "Error del servidor al importar" });
+  } finally {
+    db.release();
   }
 });
 

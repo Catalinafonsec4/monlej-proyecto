@@ -16,5 +16,7 @@ app.use("/api/pedidos", require("./routes/pedidos"));
 app.use("/api/dashboard", require("./routes/dashboard"));
 app.use("/api/clientes", require("./routes/clientes"));
 app.use("/api/configuracion", require("./routes/configuracion"));
+app.use("/api/reportes", require("./routes/reportes"));
+
 
 module.exports = app;
