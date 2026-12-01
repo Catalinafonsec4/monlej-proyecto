@@ -9,19 +9,19 @@ const slides = [
         id: 1,
         titulo: "Uniformes Escolares",
         descripcion: "Distintos modelos de uniformes escolares para todas las edades, buzos, poleras, pantalones.",
-        imagen:"carrusel-uniformes_sjihde"
+        imagen:"Uniformes_axsoza"
     },
     {
         id: 2,
         titulo: "Vestidos y Folklore",
         descripcion: "Vestidos únicos y trajes de folklore para cada ocasión especial.",
-        imagen:"carrusel-folklore_jtyayg"
+        imagen:"Folclore_rrmwdn"
     },
     {
         id: 3,
         titulo: "Accesorios y Más",
         descripcion: "Detalles únicos para complementar cada prenda, desde accesorios hasta complementos de moda.",
-        imagen:"carrusel-accesorios_j5vncw"
+        imagen:"Novedades_jx7hi4"
     }
 ];
 export default function Carrusel() {

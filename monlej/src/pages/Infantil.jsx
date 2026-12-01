@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Navbar from '../components/user/Navbar';
 import Footer from '../components/user/Footer';
 import QRWhatsapp from '../assets/QR_Whatsapp.png';
@@ -7,63 +7,19 @@ import {
     formatearPrecioCLP,
 } from '../context/Reserva';
 import { cld } from '../utils/cloudinary';
-const GENEROS = ['Niña', 'Niño'];
 
-const PRENDAS = [
-    'Poleras',
-    'Calzas',
-    'Vestidos',
-    'Faldas',
-    'Casacas',
-];
+// URL del backend (se puede definir VITE_API_URL en el archivo .env del frontend)
+const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
-const TALLAS = ['4', '6', '8', '10', '12', '14'];
-
-// Datos de prueba (luego se reemplazan por los de la BD)
-const INFANTIL_MOCK = [
-    {
-        id: 'infantil-1',
-        nombre: 'Vestido niña',
-        talla: '6',
-        prenda: 'Vestidos',
-        genero: 'Niña',
-        precio: 18000,
-        stock: 5,
-        imagen: 'Inf5_ch7qry',
-    },
-    {
-        id: 'infantil-2',
-        nombre: 'Falda niña',
-        talla: '8',
-        prenda: 'Faldas',
-        genero: 'Niña',
-        precio: 8000,
-        stock: 9,
-        imagen: 'Inf4_c1dzcr',
-    },
-    {
-        id: 'infantil-3',
-        nombre: 'Calza',
-        talla: '10',
-        prenda: 'Calzas',
-        genero: 'Niña',
-        precio: 7000,
-        stock: 12,
-        imagen: 'Inf1_tokrjy',
-    },
-    {
-        id: 'infantil-4',
-        nombre: 'Casaca',
-        talla: '12',
-        prenda: 'Casacas',
-        genero: 'Niño',
-        precio: 14000,
-        stock: 0,
-        imagen: 'Inf2_qzp7vn',
-    },
-];
+// Orden en que se muestran las tallas en el filtro
+const ORDEN_TALLAS = ['4', '6', '8', '10', '12', '14', '16', 'S', 'M', 'L', 'XL'];
 
 export default function Infantil() {
+    // Datos que vienen del backend (lo que se sube desde el admin)
+    const [productos, setProductos] = useState([]);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState('');
+
     // Estados de los filtros seleccionados
     const [generoSeleccionado, setGeneroSeleccionado] = useState('');
     const [prendaSeleccionada, setPrendaSeleccionada] = useState('');
@@ -75,19 +31,72 @@ export default function Infantil() {
     // Función del contexto para agregar prendas a la lista lateral
     const { agregarItem } = useReserva();
 
+    // Carga los productos infantiles desde el backend al abrir la página
+    useEffect(() => {
+        let cancelado = false;
+
+        const cargarProductos = async () => {
+            try {
+                const respuesta = await fetch(`${API}/api/uniformes?categoria=Infantil`);
+                if (!respuesta.ok) throw new Error('Error al cargar infantil');
+                const datos = await respuesta.json();
+
+                // Aseguramos que precio y stock sean números
+                const normalizados = datos.map((p) => ({
+                    ...p,
+                    precio: Number(p.precio),
+                    stock: Number(p.stock),
+                }));
+
+                if (!cancelado) setProductos(normalizados);
+            } catch (err) {
+                console.error(err);
+                if (!cancelado) setError('No pudimos cargar los productos. Intenta nuevamente.');
+            } finally {
+                if (!cancelado) setCargando(false);
+            }
+        };
+
+        cargarProductos();
+
+        return () => {
+            cancelado = true;
+        };
+    }, []);
+
+    // Opciones de los filtros, armadas con lo que existe en la base de datos
+    const generos = useMemo(
+        () => [...new Set(productos.map((p) => p.genero).filter(Boolean))].sort(),
+        [productos]
+    );
+
+    const prendas = useMemo(
+        () => [...new Set(productos.map((p) => p.prenda))].sort(),
+        [productos]
+    );
+
+    const tallas = useMemo(() => {
+        const unicas = [...new Set(productos.map((p) => String(p.talla)))];
+        return unicas.sort((a, b) => {
+            const ia = ORDEN_TALLAS.indexOf(a);
+            const ib = ORDEN_TALLAS.indexOf(b);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+    }, [productos]);
+
     // Filtra las prendas infantiles según género, prenda y talla
     const productosFiltrados = useMemo(() => {
-        return INFANTIL_MOCK.filter((item) => {
+        return productos.filter((item) => {
             const coincideGenero =
                 !generoSeleccionado || item.genero === generoSeleccionado;
             const coincidePrenda =
                 !prendaSeleccionada || item.prenda === prendaSeleccionada;
             const coincideTalla =
-                !tallaSeleccionada || item.talla === tallaSeleccionada;
+                !tallaSeleccionada || String(item.talla) === tallaSeleccionada;
 
             return coincideGenero && coincidePrenda && coincideTalla;
         });
-    }, [generoSeleccionado, prendaSeleccionada, tallaSeleccionada]);
+    }, [productos, generoSeleccionado, prendaSeleccionada, tallaSeleccionada]);
 
     // Restablece todos los filtros a su estado inicial
     const limpiarFiltros = () => {
@@ -123,7 +132,7 @@ export default function Infantil() {
                 {/* Barra de filtros por género, prenda y talla */}
                 <section className="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-rosa-acento/25 space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {/* Filtro de género (primero) */}
+                        {/* Filtro de género */}
                         <div>
                             <label
                                 htmlFor="filtro-genero-infantil"
@@ -138,7 +147,7 @@ export default function Infantil() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todos los géneros</option>
-                                {GENEROS.map((genero) => (
+                                {generos.map((genero) => (
                                     <option key={genero} value={genero}>
                                         {genero}
                                     </option>
@@ -146,7 +155,7 @@ export default function Infantil() {
                             </select>
                         </div>
 
-                        {/* Filtro de prenda (segundo) */}
+                        {/* Filtro de prenda */}
                         <div>
                             <label
                                 htmlFor="filtro-prenda-infantil"
@@ -161,7 +170,7 @@ export default function Infantil() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todas las prendas</option>
-                                {PRENDAS.map((prenda) => (
+                                {prendas.map((prenda) => (
                                     <option key={prenda} value={prenda}>
                                         {prenda}
                                     </option>
@@ -169,7 +178,7 @@ export default function Infantil() {
                             </select>
                         </div>
 
-                        {/* Filtro de talla (tercero) */}
+                        {/* Filtro de talla */}
                         <div>
                             <label
                                 htmlFor="filtro-talla-infantil"
@@ -184,7 +193,7 @@ export default function Infantil() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todas las tallas</option>
-                                {TALLAS.map((talla) => (
+                                {tallas.map((talla) => (
                                     <option key={talla} value={talla}>
                                         {talla}
                                     </option>
@@ -215,8 +224,16 @@ export default function Infantil() {
                     </div>
                 </section>
 
-                {/* Mensaje directo con QR si no hay resultados, o grilla de productos */}
-                {productosFiltrados.length === 0 ? (
+                {/* Cargando, error, sin resultados (con QR) o grilla de productos */}
+                {cargando ? (
+                    <p className="text-center text-rosa-vino/80 py-10">
+                        Cargando productos...
+                    </p>
+                ) : error ? (
+                    <p className="text-center text-rosa-acento font-semibold py-10">
+                        {error}
+                    </p>
+                ) : productosFiltrados.length === 0 ? (
                     <div className="bg-white rounded-2xl p-8 md:p-12 text-center border border-rosa-acento/25 shadow-sm max-w-2xl mx-auto space-y-5">
                         <h2 className="text-2xl md:text-3xl font-bold text-rosa-vino">
                             No se encontraron prendas disponibles
@@ -224,7 +241,7 @@ export default function Infantil() {
                         <p className="text-base md:text-lg text-rosa-vino/85 leading-relaxed">
                             ¿No ves la prenda o la talla que buscas?{' '}
                             <span className="font-semibold text-rosa-acento">
-                                Solicítalo directamente por WhatsApp
+                                Solicítala directamente por WhatsApp
                             </span>{' '}
                             escaneando el siguiente QR para consultar si se puede
                             confeccionar.
@@ -252,20 +269,24 @@ export default function Infantil() {
                                     className="bg-white rounded-2xl p-5 shadow-sm border border-rosa-acento/25 hover:border-rosa-acento hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-5"
                                 >
                                     {/* Contenedor de imagen a la izquierda */}
-                                    {/* Contenedor de imagen a la izquierda */}
                                     <div className="w-full sm:w-44 h-48 shrink-0 rounded-xl bg-rosa-pastel border border-rosa-acento/25 overflow-hidden flex items-center justify-center">
-                                        <img
-                                            src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
-                                            alt={`${item.nombre} T${item.talla}`}
-                                            loading="lazy"
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                                e.currentTarget.style.display = 'none';
-                                                e.currentTarget.nextSibling.style.display = 'flex';
-                                            }}
-                                        />
-                                        <span className="hidden w-full h-full items-center justify-center text-sm font-medium text-rosa-vino/60">
-                                            img
+                                        {item.imagen ? (
+                                            <img
+                                                src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
+                                                alt={`${item.nombre} T${item.talla}`}
+                                                loading="lazy"
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    e.currentTarget.style.display = 'none';
+                                                    e.currentTarget.nextSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <span
+                                            className="w-full h-full items-center justify-center text-sm font-medium text-rosa-vino/60"
+                                            style={{ display: item.imagen ? 'none' : 'flex' }}
+                                        >
+                                            Sin imagen
                                         </span>
                                     </div>
 
@@ -273,7 +294,7 @@ export default function Infantil() {
                                     <div className="flex-1 w-full flex flex-col justify-between sm:h-48 text-center sm:text-left space-y-3 sm:space-y-0">
                                         <div>
                                             <span className="text-xs font-medium text-rosa-vino/65">
-                                                Infantil · {item.genero}
+                                                Infantil{item.genero ? ` · ${item.genero}` : ''}
                                             </span>
                                             <h2 className="text-xl font-bold text-rosa-vino mt-0.5">
                                                 {item.nombre} T{item.talla}
@@ -326,7 +347,7 @@ export default function Infantil() {
                     <div className="bg-white max-w-md w-full rounded-2xl p-6 shadow-xl border border-rosa-acento/40 space-y-4 text-center">
                         <div className="space-y-1">
                             <span className="inline-block text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-rosa-pastel text-rosa-vino">
-                                Infantil · {prendaConsulta.genero}
+                                Infantil{prendaConsulta.genero ? ` · ${prendaConsulta.genero}` : ''}
                             </span>
                             <h3 className="text-xl font-bold text-rosa-vino pt-1">
                                 {prendaConsulta.nombre} T{prendaConsulta.talla}
@@ -338,7 +359,7 @@ export default function Infantil() {
                             <strong className="text-rosa-vino">
                                 no se encuentra disponible
                             </strong>{' '}
-                            en stock. Solicítalo directamente por WhatsApp escaneando el
+                            en stock. Solicítala directamente por WhatsApp escaneando el
                             siguiente QR para consultar si se puede confeccionar.
                         </p>
 

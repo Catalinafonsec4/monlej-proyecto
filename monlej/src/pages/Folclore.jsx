@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Navbar from '../components/user/Navbar';
 import Footer from '../components/user/Footer';
 import QRWhatsapp from '../assets/QR_Whatsapp.png';
@@ -7,56 +7,19 @@ import {
     formatearPrecioCLP,
 } from '../context/Reserva';
 import { cld } from '../utils/cloudinary';
-const TALLAS = ['6', '8', '10', '12', '14', '16', 'S', 'M', 'L', 'XL'];
 
-const PRENDAS = [
-    'Vestido simple',
-    'Vestido doble faldon',
-    'Falso',
-    'Mantas',
-];
+// URL del backend (se puede definir VITE_API_URL en el archivo .env del frontend)
+const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
-// Datos de prueba (luego se reemplazan por los de la BD)
-const FOLCLORE_MOCK = [
-    {
-        id: 'folclore-1',
-        nombre: 'Vestido simple',
-        talla: '10',
-        prenda: 'Vestido simple',
-        precio: 45000,
-        stock: 4,
-        imagen: 'Vest4_f9ugjf',
-    },
-    {
-        id: 'folclore-2',
-        nombre: 'Vestido doble faldon',
-        talla: 'M',
-        prenda: 'Vestido doble faldon',
-        precio: 65000,
-        stock: 3,
-        imagen: 'Vest5_oid24m',
-    },
-    {
-        id: 'folclore-3',
-        nombre: 'Falso',
-        talla: 'S',
-        prenda: 'Falso',
-        precio: 55000,
-        stock: 6,
-        imagen: 'Vest1_noioy3',
-    },
-    {
-        id: 'folclore-4',
-        nombre: 'Mantas',
-        talla: 'L',
-        prenda: 'Mantas',
-        precio: 25000,
-        stock: 0,
-        imagen: 'Vest2_xskkqg',
-    },
-];
+// Orden en que se muestran las tallas en el filtro
+const ORDEN_TALLAS = ['6', '8', '10', '12', '14', '16', 'S', 'M', 'L', 'XL'];
 
 export default function Folclore() {
+    // Datos que vienen del backend (lo que se sube desde el admin)
+    const [productos, setProductos] = useState([]);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState('');
+
     // Estados de los filtros seleccionados
     const [prendaSeleccionada, setPrendaSeleccionada] = useState('');
     const [tallaSeleccionada, setTallaSeleccionada] = useState('');
@@ -67,17 +30,65 @@ export default function Folclore() {
     // Función del contexto para agregar prendas a la lista lateral
     const { agregarItem } = useReserva();
 
+    // Carga los productos de Folclore desde el backend al abrir la página
+    useEffect(() => {
+        let cancelado = false;
+
+        const cargarProductos = async () => {
+            try {
+                const respuesta = await fetch(`${API}/api/uniformes?categoria=Folclore`);
+                if (!respuesta.ok) throw new Error('Error al cargar folclore');
+                const datos = await respuesta.json();
+
+                // Aseguramos que precio y stock sean números
+                const normalizados = datos.map((p) => ({
+                    ...p,
+                    precio: Number(p.precio),
+                    stock: Number(p.stock),
+                }));
+
+                if (!cancelado) setProductos(normalizados);
+            } catch (err) {
+                console.error(err);
+                if (!cancelado) setError('No pudimos cargar los productos. Intenta nuevamente.');
+            } finally {
+                if (!cancelado) setCargando(false);
+            }
+        };
+
+        cargarProductos();
+
+        return () => {
+            cancelado = true;
+        };
+    }, []);
+
+    // Opciones de los filtros, armadas con lo que existe en la base de datos
+    const prendas = useMemo(
+        () => [...new Set(productos.map((p) => p.prenda))].sort(),
+        [productos]
+    );
+
+    const tallas = useMemo(() => {
+        const unicas = [...new Set(productos.map((p) => String(p.talla)))];
+        return unicas.sort((a, b) => {
+            const ia = ORDEN_TALLAS.indexOf(a);
+            const ib = ORDEN_TALLAS.indexOf(b);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+    }, [productos]);
+
     // Filtra las prendas de folclore según prenda y talla
     const productosFiltrados = useMemo(() => {
-        return FOLCLORE_MOCK.filter((item) => {
+        return productos.filter((item) => {
             const coincidePrenda =
                 !prendaSeleccionada || item.prenda === prendaSeleccionada;
             const coincideTalla =
-                !tallaSeleccionada || item.talla === tallaSeleccionada;
+                !tallaSeleccionada || String(item.talla) === tallaSeleccionada;
 
             return coincidePrenda && coincideTalla;
         });
-    }, [prendaSeleccionada, tallaSeleccionada]);
+    }, [productos, prendaSeleccionada, tallaSeleccionada]);
 
     // Restablece todos los filtros a su estado inicial
     const limpiarFiltros = () => {
@@ -126,7 +137,7 @@ export default function Folclore() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todas las prendas</option>
-                                {PRENDAS.map((prenda) => (
+                                {prendas.map((prenda) => (
                                     <option key={prenda} value={prenda}>
                                         {prenda}
                                     </option>
@@ -149,7 +160,7 @@ export default function Folclore() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todas las tallas</option>
-                                {TALLAS.map((talla) => (
+                                {tallas.map((talla) => (
                                     <option key={talla} value={talla}>
                                         {talla}
                                     </option>
@@ -180,8 +191,16 @@ export default function Folclore() {
                     </div>
                 </section>
 
-                {/* Mensaje directo con QR si no hay resultados, o grilla de productos */}
-                {productosFiltrados.length === 0 ? (
+                {/* Cargando, error, sin resultados (con QR) o grilla de productos */}
+                {cargando ? (
+                    <p className="text-center text-rosa-vino/80 py-10">
+                        Cargando productos...
+                    </p>
+                ) : error ? (
+                    <p className="text-center text-rosa-acento font-semibold py-10">
+                        {error}
+                    </p>
+                ) : productosFiltrados.length === 0 ? (
                     <div className="bg-white rounded-2xl p-8 md:p-12 text-center border border-rosa-acento/25 shadow-sm max-w-2xl mx-auto space-y-5">
                         <h2 className="text-2xl md:text-3xl font-bold text-rosa-vino">
                             No se encontraron prendas disponibles
@@ -217,20 +236,24 @@ export default function Folclore() {
                                     className="bg-white rounded-2xl p-5 shadow-sm border border-rosa-acento/25 hover:border-rosa-acento hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-5"
                                 >
                                     {/* Contenedor de imagen a la izquierda */}
-                                    
                                     <div className="w-full sm:w-44 h-48 shrink-0 rounded-xl bg-rosa-pastel border border-rosa-acento/25 overflow-hidden flex items-center justify-center">
-                                        <img
-                                            src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
-                                            alt={`${item.nombre} T${item.talla}`}
-                                            loading="lazy"
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                                e.currentTarget.style.display = 'none';
-                                                e.currentTarget.nextSibling.style.display = 'flex';
-                                            }}
-                                        />
-                                        <span className="hidden w-full h-full items-center justify-center text-sm font-medium text-rosa-vino/60">
-                                            img
+                                        {item.imagen ? (
+                                            <img
+                                                src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
+                                                alt={`${item.nombre} T${item.talla}`}
+                                                loading="lazy"
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    e.currentTarget.style.display = 'none';
+                                                    e.currentTarget.nextSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <span
+                                            className="w-full h-full items-center justify-center text-sm font-medium text-rosa-vino/60"
+                                            style={{ display: item.imagen ? 'none' : 'flex' }}
+                                        >
+                                            Sin imagen
                                         </span>
                                     </div>
 

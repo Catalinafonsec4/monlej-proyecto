@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Navbar from '../components/user/Navbar';
 import Footer from '../components/user/Footer';
 import QRWhatsapp from '../assets/QR_Whatsapp.png';
@@ -7,71 +7,19 @@ import {
     formatearPrecioCLP,
 } from '../context/Reserva';
 import { cld } from '../utils/cloudinary';
-const COLEGIOS = [
-    'Liceo las araucarias',
-    'Patricio Chavez',
-    'Luiz Cruz Martinez',
-    'Liceo Politécnico',
-    'Santa Elena',
-];
 
-const TALLAS = ['6', '8', '10', '12', '14', '16', 'S', 'M', 'L', 'XL'];
+// URL del backend (se puede definir VITE_API_URL en el archivo .env del frontend)
+const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
-const PRENDAS = [
-    'Polera manga corta',
-    'Polera manga larga',
-    'Polera deportiva',
-    'Poleron',
-    'Pantalón',
-    'Buzo',
-    'Casaca',
-];
-
-// Datos de prueba con precios en número (luego se reemplazan por los de la BD)
-const UNIFORMES_MOCK = [
-    {
-        id: 1,
-        nombre: 'Buzo',
-        talla: '6',
-        colegio: 'Liceo las araucarias',
-        prenda: 'Buzo',
-        precio: 38000,
-        stock: 8,
-        imagen: 'RR_khfida',
-    },
-    {
-        id: 2,
-        nombre: 'Polera manga corta',
-        talla: '10',
-        colegio: 'Patricio Chavez',
-        prenda: 'Polera manga corta',
-        precio: 14000,
-        stock: 12,
-        imagen: 'LLA_iefdkq',
-    },
-    {
-        id: 3,
-        nombre: 'Pantalón',
-        talla: 'M',
-        colegio: 'Liceo Politécnico',
-        prenda: 'Pantalón',
-        precio: 18000,
-        stock: 5,
-        imagen: 'LCR_nlecvn',
-    },
-    {
-        id: 4,
-        nombre: 'Poleron',
-        talla: 'L',
-        colegio: 'Santa Elena',
-        prenda: 'Poleron',
-        precio: 25000,
-        stock: 0,
-        imagen: 'SA_zvlzdp',
-    },
-];
+// Orden en que se muestran las tallas en el filtro
+const ORDEN_TALLAS = ['6', '8', '10', '12', '14', '16', 'S', 'M', 'L', 'XL'];
 
 export default function Uniformes() {
+    // Datos que vienen del backend (lo que se sube desde el admin)
+    const [uniformes, setUniformes] = useState([]);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState('');
+
     // Estados de los filtros seleccionados
     const [colegioSeleccionado, setColegioSeleccionado] = useState('');
     const [tallaSeleccionada, setTallaSeleccionada] = useState('');
@@ -83,19 +31,72 @@ export default function Uniformes() {
     // Función del contexto para agregar prendas a la lista lateral
     const { agregarItem } = useReserva();
 
+    // Carga los uniformes desde el backend al abrir la página
+    useEffect(() => {
+        let cancelado = false;
+
+        const cargarUniformes = async () => {
+            try {
+                const respuesta = await fetch(`${API}/api/uniformes`);
+                if (!respuesta.ok) throw new Error('Error al cargar uniformes');
+                const datos = await respuesta.json();
+
+                // Aseguramos que precio y stock sean números
+                const normalizados = datos.map((u) => ({
+                    ...u,
+                    precio: Number(u.precio),
+                    stock: Number(u.stock),
+                }));
+
+                if (!cancelado) setUniformes(normalizados);
+            } catch (err) {
+                console.error(err);
+                if (!cancelado) setError('No pudimos cargar los uniformes. Intenta nuevamente.');
+            } finally {
+                if (!cancelado) setCargando(false);
+            }
+        };
+
+        cargarUniformes();
+
+        return () => {
+            cancelado = true;
+        };
+    }, []);
+
+    // Opciones de los filtros, armadas con lo que existe en la base de datos
+    const colegios = useMemo(
+        () => [...new Set(uniformes.map((u) => u.colegio))].sort(),
+        [uniformes]
+    );
+
+    const tallas = useMemo(() => {
+        const unicas = [...new Set(uniformes.map((u) => String(u.talla)))];
+        return unicas.sort((a, b) => {
+            const ia = ORDEN_TALLAS.indexOf(a);
+            const ib = ORDEN_TALLAS.indexOf(b);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+    }, [uniformes]);
+
+    const prendas = useMemo(
+        () => [...new Set(uniformes.map((u) => u.prenda))].sort(),
+        [uniformes]
+    );
+
     // Filtra los uniformes según colegio, talla y prenda
     const productosFiltrados = useMemo(() => {
-        return UNIFORMES_MOCK.filter((item) => {
+        return uniformes.filter((item) => {
             const coincideColegio =
                 !colegioSeleccionado || item.colegio === colegioSeleccionado;
             const coincideTalla =
-                !tallaSeleccionada || item.talla === tallaSeleccionada;
+                !tallaSeleccionada || String(item.talla) === tallaSeleccionada;
             const coincidePrenda =
                 !prendaSeleccionada || item.prenda === prendaSeleccionada;
 
             return coincideColegio && coincideTalla && coincidePrenda;
         });
-    }, [colegioSeleccionado, tallaSeleccionada, prendaSeleccionada]);
+    }, [uniformes, colegioSeleccionado, tallaSeleccionada, prendaSeleccionada]);
 
     // Restablece todos los filtros a su estado inicial
     const limpiarFiltros = () => {
@@ -146,7 +147,7 @@ export default function Uniformes() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todos los colegios</option>
-                                {COLEGIOS.map((colegio) => (
+                                {colegios.map((colegio) => (
                                     <option key={colegio} value={colegio}>
                                         {colegio}
                                     </option>
@@ -169,7 +170,7 @@ export default function Uniformes() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todas las tallas</option>
-                                {TALLAS.map((talla) => (
+                                {tallas.map((talla) => (
                                     <option key={talla} value={talla}>
                                         {talla}
                                     </option>
@@ -192,7 +193,7 @@ export default function Uniformes() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todas las prendas</option>
-                                {PRENDAS.map((prenda) => (
+                                {prendas.map((prenda) => (
                                     <option key={prenda} value={prenda}>
                                         {prenda}
                                     </option>
@@ -223,8 +224,16 @@ export default function Uniformes() {
                     </div>
                 </section>
 
-                {/* Mensaje directo con QR si no hay resultados, o grilla de uniformes */}
-                {productosFiltrados.length === 0 ? (
+                {/* Cargando, error, sin resultados (con QR) o grilla de uniformes */}
+                {cargando ? (
+                    <p className="text-center text-rosa-vino/80 py-10">
+                        Cargando uniformes...
+                    </p>
+                ) : error ? (
+                    <p className="text-center text-rosa-acento font-semibold py-10">
+                        {error}
+                    </p>
+                ) : productosFiltrados.length === 0 ? (
                     <div className="bg-white rounded-2xl p-8 md:p-12 text-center border border-rosa-acento/25 shadow-sm max-w-2xl mx-auto space-y-5">
                         <h2 className="text-2xl md:text-3xl font-bold text-rosa-vino">
                             No se encontraron uniformes disponibles
@@ -260,20 +269,24 @@ export default function Uniformes() {
                                     className="bg-white rounded-2xl p-5 shadow-sm border border-rosa-acento/25 hover:border-rosa-acento hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-5"
                                 >
                                     {/* Contenedor de imagen a la izquierda */}
-                                                                        {/* Contenedor de imagen a la izquierda */}
                                     <div className="w-full sm:w-44 h-48 shrink-0 rounded-xl bg-rosa-pastel border border-rosa-acento/25 overflow-hidden flex items-center justify-center">
-                                        <img
-                                            src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
-                                            alt={`${item.nombre} T${item.talla}`}
-                                            loading="lazy"
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                                e.currentTarget.style.display = 'none';
-                                                e.currentTarget.nextSibling.style.display = 'flex';
-                                            }}
-                                        />
-                                        <span className="hidden w-full h-full items-center justify-center text-sm font-medium text-rosa-vino/60">
-                                            img
+                                        {item.imagen ? (
+                                            <img
+                                                src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
+                                                alt={`${item.nombre} T${item.talla}`}
+                                                loading="lazy"
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    e.currentTarget.style.display = 'none';
+                                                    e.currentTarget.nextSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <span
+                                            className="w-full h-full items-center justify-center text-sm font-medium text-rosa-vino/60"
+                                            style={{ display: item.imagen ? 'none' : 'flex' }}
+                                        >
+                                            Sin imagen
                                         </span>
                                     </div>
 

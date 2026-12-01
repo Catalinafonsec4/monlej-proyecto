@@ -19,5 +19,7 @@ app.use("/api/configuracion", require("./routes/configuracion"));
 app.use("/api/reportes", require("./routes/reportes"));
 app.use("/api/imagenes", require("./routes/imagenes"));
 
+app.use("/api/uniformes", require("./routes/uniformes"));
+
 
 module.exports = app;

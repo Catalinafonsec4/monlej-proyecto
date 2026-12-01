@@ -5,7 +5,7 @@ import Carrusel from '../components/user/Carrusel';
 import { cld } from '../utils/cloudinary';
 
 // Public ID de Cloudinary (cópialo exacto desde la Media Library)
-const IMAGEN_TALLER = 'taller-imagen-taller_vqnfvs';
+const IMAGEN_TALLER = 'MiTaller_qrrgmz';
 
 export default function Home() {
   return (

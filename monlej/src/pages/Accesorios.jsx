@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Navbar from '../components/user/Navbar';
 import Footer from '../components/user/Footer';
 import QRWhatsapp from '../assets/QR_Whatsapp.png';
@@ -7,98 +7,16 @@ import {
     formatearPrecioCLP,
 } from '../context/Reserva';
 import { cld } from '../utils/cloudinary';
-// Categorías de accesorios disponibles para filtrar
-const TIPOS_ACCESORIO = [
-    'Lazos para el cabello',
-    'Scrunchies',
-    'Llaveros',
-    'Bolsos',
-    'Bolsos de computador',
-    'Porta tazas',
-    'Estuches',
-    'Cintillos',
-];
 
-// Formatos o tamaños prácticos para accesorios
-const FORMATOS = ['Pequeño', 'Mediano', 'Grande', 'Estándar'];
-
-// Datos de prueba (luego se reemplazan por los de la BD)
-const ACCESORIOS_MOCK = [
-    {
-        id: 'accesorios-1',
-        nombre: 'Lazo para el cabello',
-        formato: 'Mediano',
-        tipo: 'Lazos para el cabello',
-        precio: 4500,
-        stock: 15,
-        imagen: 'Acc4_kvzwou',
-    },
-    {
-        id: 'accesorios-2',
-        nombre: 'Scrunchie',
-        formato: 'Estándar',
-        tipo: 'Scrunchies',
-        precio: 3000,
-        stock: 20,
-        imagen: 'Acc4_kxuofa',
-    },
-    {
-        id: 'accesorios-3',
-        nombre: 'Llavero artesanal',
-        formato: 'Pequeño',
-        tipo: 'Llaveros',
-        precio: 3500,
-        stock: 14,
-        imagen: 'Acc2_iey1bh',
-    },
-    {
-        id: 'accesorios-4',
-        nombre: 'Bolso de tela',
-        formato: 'Grande',
-        tipo: 'Bolsos',
-        precio: 14000,
-        stock: 7,
-        imagen: 'Acc1_rcqzeu',
-    },
-    {
-        id: 'accesorios-5',
-        nombre: 'Bolso de computador',
-        formato: 'Grande',
-        tipo: 'Bolsos de computador',
-        precio: 22000,
-        stock: 4,
-        imagen: 'Acc3_xywnw1',
-    },
-    {
-        id: 'accesorios-6',
-        nombre: 'Porta tazas',
-        formato: 'Estándar',
-        tipo: 'Porta tazas',
-        precio: 5000,
-        stock: 10,
-        imagen: 'Acc5_vvwwbn',
-    },
-    {
-        id: 'accesorios-7',
-        nombre: 'Estuche multiuso',
-        formato: 'Mediano',
-        tipo: 'Estuches',
-        precio: 7500,
-        stock: 6,
-        imagen: 'Acc1_rcqzeu',
-    },
-    {
-        id: 'accesorios-8',
-        nombre: 'Cintillo acolchado',
-        formato: 'Estándar',
-        tipo: 'Cintillos',
-        precio: 6000,
-        stock: 0,
-        imagen: 'Acc6_wvmoge',
-    },
-];
+// URL del backend (se puede definir VITE_API_URL en el archivo .env del frontend)
+const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 export default function Accesorios() {
+    // Datos que vienen del backend (lo que se sube desde el admin)
+    const [accesorios, setAccesorios] = useState([]);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState('');
+
     // Estados de los filtros seleccionados
     const [tipoSeleccionado, setTipoSeleccionado] = useState('');
     const [formatoSeleccionado, setFormatoSeleccionado] = useState('');
@@ -109,17 +27,61 @@ export default function Accesorios() {
     // Función del contexto para agregar productos a la lista lateral
     const { agregarItem } = useReserva();
 
+    // Carga los accesorios desde el backend al abrir la página
+    useEffect(() => {
+        let cancelado = false;
+
+        const cargarAccesorios = async () => {
+            try {
+                const respuesta = await fetch(`${API}/api/uniformes?categoria=Accesorios`);
+                if (!respuesta.ok) throw new Error('Error al cargar accesorios');
+                const datos = await respuesta.json();
+
+                // Aseguramos que precio y stock sean números
+                const normalizados = datos.map((a) => ({
+                    ...a,
+                    precio: Number(a.precio),
+                    stock: Number(a.stock),
+                }));
+
+                if (!cancelado) setAccesorios(normalizados);
+            } catch (err) {
+                console.error(err);
+                if (!cancelado) setError('No pudimos cargar los accesorios. Intenta nuevamente.');
+            } finally {
+                if (!cancelado) setCargando(false);
+            }
+        };
+
+        cargarAccesorios();
+
+        return () => {
+            cancelado = true;
+        };
+    }, []);
+
+    // Opciones de los filtros, armadas con lo que existe en la base de datos
+    const tipos = useMemo(
+        () => [...new Set(accesorios.map((a) => a.prenda))].filter(Boolean).sort(),
+        [accesorios]
+    );
+
+    const formatos = useMemo(
+        () => [...new Set(accesorios.map((a) => a.talla))].filter(Boolean).sort(),
+        [accesorios]
+    );
+
     // Filtra los accesorios según tipo y formato
     const productosFiltrados = useMemo(() => {
-        return ACCESORIOS_MOCK.filter((item) => {
+        return accesorios.filter((item) => {
             const coincideTipo =
-                !tipoSeleccionado || item.tipo === tipoSeleccionado;
+                !tipoSeleccionado || item.prenda === tipoSeleccionado;
             const coincideFormato =
-                !formatoSeleccionado || item.formato === formatoSeleccionado;
+                !formatoSeleccionado || item.talla === formatoSeleccionado;
 
             return coincideTipo && coincideFormato;
         });
-    }, [tipoSeleccionado, formatoSeleccionado]);
+    }, [accesorios, tipoSeleccionado, formatoSeleccionado]);
 
     // Restablece todos los filtros a su estado inicial
     const limpiarFiltros = () => {
@@ -168,7 +130,7 @@ export default function Accesorios() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todos los accesorios</option>
-                                {TIPOS_ACCESORIO.map((tipo) => (
+                                {tipos.map((tipo) => (
                                     <option key={tipo} value={tipo}>
                                         {tipo}
                                     </option>
@@ -191,7 +153,7 @@ export default function Accesorios() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todos los formatos</option>
-                                {FORMATOS.map((formato) => (
+                                {formatos.map((formato) => (
                                     <option key={formato} value={formato}>
                                         {formato}
                                     </option>
@@ -224,8 +186,16 @@ export default function Accesorios() {
                     </div>
                 </section>
 
-                {/* Mensaje directo con QR si no hay resultados, o grilla de accesorios */}
-                {productosFiltrados.length === 0 ? (
+                {/* Cargando, error, sin resultados (con QR) o grilla de accesorios */}
+                {cargando ? (
+                    <p className="text-center text-rosa-vino/80 py-10">
+                        Cargando accesorios...
+                    </p>
+                ) : error ? (
+                    <p className="text-center text-rosa-acento font-semibold py-10">
+                        {error}
+                    </p>
+                ) : productosFiltrados.length === 0 ? (
                     <div className="bg-white rounded-2xl p-8 md:p-12 text-center border border-rosa-acento/25 shadow-sm max-w-2xl mx-auto space-y-5">
                         <h2 className="text-2xl md:text-3xl font-bold text-rosa-vino">
                             No se encontraron accesorios disponibles
@@ -261,20 +231,24 @@ export default function Accesorios() {
                                     className="bg-white rounded-2xl p-5 shadow-sm border border-rosa-acento/25 hover:border-rosa-acento hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-5"
                                 >
                                     {/* Contenedor de imagen a la izquierda */}
-                                    
                                     <div className="w-full sm:w-44 h-48 shrink-0 rounded-xl bg-rosa-pastel border border-rosa-acento/25 overflow-hidden flex items-center justify-center">
-                                        <img
-                                            src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
-                                            alt={`${item.nombre} T${item.talla}`}
-                                            loading="lazy"
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                                e.currentTarget.style.display = 'none';
-                                                e.currentTarget.nextSibling.style.display = 'flex';
-                                            }}
-                                        />
-                                        <span className="hidden w-full h-full items-center justify-center text-sm font-medium text-rosa-vino/60">
-                                            img
+                                        {item.imagen ? (
+                                            <img
+                                                src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
+                                                alt={item.nombre}
+                                                loading="lazy"
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    e.currentTarget.style.display = 'none';
+                                                    e.currentTarget.nextSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <span
+                                            className="w-full h-full items-center justify-center text-sm font-medium text-rosa-vino/60"
+                                            style={{ display: item.imagen ? 'none' : 'flex' }}
+                                        >
+                                            Sin imagen
                                         </span>
                                     </div>
 
@@ -282,7 +256,7 @@ export default function Accesorios() {
                                     <div className="flex-1 w-full flex flex-col justify-between sm:h-48 text-center sm:text-left space-y-3 sm:space-y-0">
                                         <div>
                                             <span className="text-xs font-medium text-rosa-vino/65">
-                                                Accesorios · {item.formato}
+                                                Accesorios · {item.talla}
                                             </span>
                                             <h2 className="text-xl font-bold text-rosa-vino mt-0.5">
                                                 {item.nombre}
@@ -335,7 +309,7 @@ export default function Accesorios() {
                     <div className="bg-white max-w-md w-full rounded-2xl p-6 shadow-xl border border-rosa-acento/40 space-y-4 text-center">
                         <div className="space-y-1">
                             <span className="inline-block text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-rosa-pastel text-rosa-vino">
-                                Accesorios · {accesorioConsulta.formato}
+                                Accesorios · {accesorioConsulta.talla}
                             </span>
                             <h3 className="text-xl font-bold text-rosa-vino pt-1">
                                 {accesorioConsulta.nombre}

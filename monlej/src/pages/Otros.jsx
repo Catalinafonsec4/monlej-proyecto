@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Navbar from '../components/user/Navbar';
 import Footer from '../components/user/Footer';
 import QRWhatsapp from '../assets/QR_Whatsapp.png';
@@ -7,77 +7,19 @@ import {
     formatearPrecioCLP,
 } from '../context/Reserva';
 import { cld } from '../utils/cloudinary';
-// Categorías variadas para agrupar
-const CATEGORIAS = [
-    'Disfraces y Temáticos',
-    'Pijamas',
-    'Vestidos de verano',
-    'Camisas y Blusas',
-    'Confección especial',
-];
 
-// Tallas completas desde infantil hasta adulto
-const TALLAS = ['4', '6', '8', '10', '12', '14', '16', 'S', 'M', 'L', 'XL'];
+// URL del backend (se puede definir VITE_API_URL en el archivo .env del frontend)
+const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
-// Datos de prueba (luego se reemplazan por los de la BD)
-const OTROS_MOCK = [
-    {
-        id: 'otros-1',
-        nombre: 'Vestido galleta de jengibre',
-        talla: '8',
-        categoria: 'Disfraces y Temáticos',
-        precio: 32000,
-        stock: 4,
-        imagen: 'O3_ehyahc',
-    },
-    {
-        id: 'otros-2',
-        nombre: 'Traje guerreras K-pop',
-        talla: '12',
-        categoria: 'Disfraces y Temáticos',
-        precio: 45000,
-        stock: 3,
-        imagen: 'Acc5_xbdpyz',
-    },
-    {
-        id: 'otros-3',
-        nombre: 'Pijama completo',
-        talla: 'M',
-        categoria: 'Pijamas',
-        precio: 16000,
-        stock: 10,
-        imagen: 'Acc1_uwwlum',
-    },
-    {
-        id: 'otros-4',
-        nombre: 'Vestido de verano',
-        talla: 'S',
-        categoria: 'Vestidos de verano',
-        precio: 22000,
-        stock: 6,
-        imagen: 'o2_serwom',
-    },
-    {
-        id: 'otros-5',
-        nombre: 'Camisa casual',
-        talla: 'L',
-        categoria: 'Camisas y Blusas',
-        precio: 19000,
-        stock: 5,
-        imagen: 'O6_uupv98',
-    },
-    {
-        id: 'otros-6',
-        nombre: 'Pijama infantil',
-        talla: '6',
-        categoria: 'Pijamas',
-        precio: 13000,
-        stock: 0,
-        imagen: 'O7_r3dghs',
-    },
-];
+// Orden en que se muestran las tallas en el filtro
+const ORDEN_TALLAS = ['4', '6', '8', '10', '12', '14', '16', 'S', 'M', 'L', 'XL'];
 
 export default function Otros() {
+    // Datos que vienen del backend (lo que se sube desde el admin)
+    const [productos, setProductos] = useState([]);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState('');
+
     // Estados de los filtros seleccionados
     const [categoriaSeleccionada, setCategoriaSeleccionada] = useState('');
     const [tallaSeleccionada, setTallaSeleccionada] = useState('');
@@ -88,17 +30,65 @@ export default function Otros() {
     // Función del contexto para agregar prendas a la lista lateral
     const { agregarItem } = useReserva();
 
+    // Carga los productos desde el backend al abrir la página
+    useEffect(() => {
+        let cancelado = false;
+
+        const cargarProductos = async () => {
+            try {
+                const respuesta = await fetch(`${API}/api/uniformes?categoria=Otros`);
+                if (!respuesta.ok) throw new Error('Error al cargar productos');
+                const datos = await respuesta.json();
+
+                // Aseguramos que precio y stock sean números
+                const normalizados = datos.map((p) => ({
+                    ...p,
+                    precio: Number(p.precio),
+                    stock: Number(p.stock),
+                }));
+
+                if (!cancelado) setProductos(normalizados);
+            } catch (err) {
+                console.error(err);
+                if (!cancelado) setError('No pudimos cargar las confecciones. Intenta nuevamente.');
+            } finally {
+                if (!cancelado) setCargando(false);
+            }
+        };
+
+        cargarProductos();
+
+        return () => {
+            cancelado = true;
+        };
+    }, []);
+
+    // Opciones de los filtros, armadas con lo que existe en la base de datos
+    const categorias = useMemo(
+        () => [...new Set(productos.map((p) => p.prenda))].filter(Boolean).sort(),
+        [productos]
+    );
+
+    const tallas = useMemo(() => {
+        const unicas = [...new Set(productos.map((p) => String(p.talla)))];
+        return unicas.sort((a, b) => {
+            const ia = ORDEN_TALLAS.indexOf(a);
+            const ib = ORDEN_TALLAS.indexOf(b);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+    }, [productos]);
+
     // Filtra los productos según categoría y talla
     const productosFiltrados = useMemo(() => {
-        return OTROS_MOCK.filter((item) => {
+        return productos.filter((item) => {
             const coincideCategoria =
-                !categoriaSeleccionada || item.categoria === categoriaSeleccionada;
+                !categoriaSeleccionada || item.prenda === categoriaSeleccionada;
             const coincideTalla =
-                !tallaSeleccionada || item.talla === tallaSeleccionada;
+                !tallaSeleccionada || String(item.talla) === tallaSeleccionada;
 
             return coincideCategoria && coincideTalla;
         });
-    }, [categoriaSeleccionada, tallaSeleccionada]);
+    }, [productos, categoriaSeleccionada, tallaSeleccionada]);
 
     // Restablece todos los filtros a su estado inicial
     const limpiarFiltros = () => {
@@ -147,7 +137,7 @@ export default function Otros() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todas las categorías</option>
-                                {CATEGORIAS.map((categoria) => (
+                                {categorias.map((categoria) => (
                                     <option key={categoria} value={categoria}>
                                         {categoria}
                                     </option>
@@ -170,7 +160,7 @@ export default function Otros() {
                                 className="w-full rounded-xl border border-rosa-acento/40 bg-rosa-pastel/40 px-3.5 py-2.5 text-sm text-rosa-vino focus:outline-none focus:ring-2 focus:ring-rosa-acento"
                             >
                                 <option value="">Todas las tallas</option>
-                                {TALLAS.map((talla) => (
+                                {tallas.map((talla) => (
                                     <option key={talla} value={talla}>
                                         {talla}
                                     </option>
@@ -201,8 +191,16 @@ export default function Otros() {
                     </div>
                 </section>
 
-                {/* Mensaje directo con QR si no hay resultados, o grilla de productos */}
-                {productosFiltrados.length === 0 ? (
+                {/* Cargando, error, sin resultados (con QR) o grilla de productos */}
+                {cargando ? (
+                    <p className="text-center text-rosa-vino/80 py-10">
+                        Cargando confecciones...
+                    </p>
+                ) : error ? (
+                    <p className="text-center text-rosa-acento font-semibold py-10">
+                        {error}
+                    </p>
+                ) : productosFiltrados.length === 0 ? (
                     <div className="bg-white rounded-2xl p-8 md:p-12 text-center border border-rosa-acento/25 shadow-sm max-w-2xl mx-auto space-y-5">
                         <h2 className="text-2xl md:text-3xl font-bold text-rosa-vino">
                             No se encontraron prendas disponibles
@@ -238,20 +236,24 @@ export default function Otros() {
                                     className="bg-white rounded-2xl p-5 shadow-sm border border-rosa-acento/25 hover:border-rosa-acento hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-5"
                                 >
                                     {/* Contenedor de imagen a la izquierda */}
-                                  
                                     <div className="w-full sm:w-44 h-48 shrink-0 rounded-xl bg-rosa-pastel border border-rosa-acento/25 overflow-hidden flex items-center justify-center">
-                                        <img
-                                            src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
-                                            alt={`${item.nombre} T${item.talla}`}
-                                            loading="lazy"
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                                e.currentTarget.style.display = 'none';
-                                                e.currentTarget.nextSibling.style.display = 'flex';
-                                            }}
-                                        />
-                                        <span className="hidden w-full h-full items-center justify-center text-sm font-medium text-rosa-vino/60">
-                                            img
+                                        {item.imagen ? (
+                                            <img
+                                                src={cld(item.imagen, 'f_auto,q_auto,w_400,h_400,c_fill,g_auto')}
+                                                alt={`${item.nombre} T${item.talla}`}
+                                                loading="lazy"
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    e.currentTarget.style.display = 'none';
+                                                    e.currentTarget.nextSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <span
+                                            className="w-full h-full items-center justify-center text-sm font-medium text-rosa-vino/60"
+                                            style={{ display: item.imagen ? 'none' : 'flex' }}
+                                        >
+                                            Sin imagen
                                         </span>
                                     </div>
 
@@ -259,7 +261,7 @@ export default function Otros() {
                                     <div className="flex-1 w-full flex flex-col justify-between sm:h-48 text-center sm:text-left space-y-3 sm:space-y-0">
                                         <div>
                                             <span className="text-xs font-medium text-rosa-vino/65">
-                                                {item.categoria}
+                                                Otros · {item.prenda}
                                             </span>
                                             <h2 className="text-xl font-bold text-rosa-vino mt-0.5">
                                                 {item.nombre} T{item.talla}
@@ -312,7 +314,7 @@ export default function Otros() {
                     <div className="bg-white max-w-md w-full rounded-2xl p-6 shadow-xl border border-rosa-acento/40 space-y-4 text-center">
                         <div className="space-y-1">
                             <span className="inline-block text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-rosa-pastel text-rosa-vino">
-                                {prendaConsulta.categoria}
+                                Otros · {prendaConsulta.prenda}
                             </span>
                             <h3 className="text-xl font-bold text-rosa-vino pt-1">
                                 {prendaConsulta.nombre} T{prendaConsulta.talla}
