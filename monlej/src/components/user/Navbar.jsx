@@ -12,6 +12,7 @@ export default function Navbar() {
     
     // Lista de opciones de navegación con sus respectivas rutas
     const NavItems = [
+        { label: 'Inicio', path: '/' },
         { label: 'Uniformes', path: '/uniformes' },
         { label: 'Folclore', path: '/folclore' },
         { label: 'Infantil', path: '/infantil' },
@@ -37,7 +38,7 @@ export default function Navbar() {
     return (
         <>
             <nav className="bg-rosa-pastel w-full px-8 py-4 flex items-center justify-between shadow-sm border-b-2 border-rosa-acento">
-                {/* Logo Monlej: lleva al Home ("/") */}
+                {/* Logo Monlej: lleva al login del administrador */}
                 <div onClick={() => navigate('/login')} className="flex items-center cursor-pointer">
                     <img src={Logo} alt="Monlej Logo" className="h-16 w-auto object-contain" />
                 </div>

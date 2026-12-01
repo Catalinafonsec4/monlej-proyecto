@@ -19,7 +19,7 @@ import Pedidos from "./pages/Pedidos";
 import Clientes from "./pages/Clientes";
 import Configuracion from "./pages/Configuracion";
 import Reportes from "./pages/Reportes";
-
+import Ventas from "./pages/Ventas";
 
 export default function App() {
   return (
@@ -50,6 +50,7 @@ export default function App() {
           <Route path="clientes" element={<Clientes />} />
           <Route path="configuracion" element={<Configuracion />} />
           <Route path="reportes" element={<Reportes />} />
+          <Route path="/ventas" element={<Ventas />} />
         </Route>
       </Routes>
 
