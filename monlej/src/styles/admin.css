@@ -236,3 +236,55 @@ a.card.stat:hover { border-color: #e9c3cd; }
   transition: background 0.2s;
 }
 .sidebar-salir:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* Estados */
+.dot-ok::before      { background: #2e9e6b; }
+.dot-bajo::before    { background: #e0a030; }
+.dot-agotado::before { background: #c0334d; }
+.dot-nodisp::before  { background: #999; }
+
+/* Alerta arriba */
+.alerta-stock {
+  background: #fff4e0; color: #8a5a00; border: 1px solid #f0d9a8;
+  padding: 10px 16px; border-radius: 12px; margin-bottom: 12px; cursor: pointer;
+}
+
+/* Columnas ordenables */
+th.ordenable { cursor: pointer; user-select: none; }
+th.ordenable:hover { color: #b94d6a; }
+
+/* Placeholder de imagen */
+.img-vacia {
+  width: 40px; height: 40px; border-radius: 8px; background: #f3e6e9;
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+
+/* Ajuste rápido + barra */
+.ajuste { display: flex; align-items: center; gap: 8px; }
+.btn-mini {
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid #e3c9d0;
+  background: #fff; color: #b94d6a; cursor: pointer; line-height: 1;
+}
+.btn-mini:hover { background: #fbe8ec; }
+.barra { height: 6px; background: #f1e3e6; border-radius: 99px; margin-top: 6px; width: 140px; overflow: hidden; }
+.barra-relleno { height: 100%; border-radius: 99px; }
+.barra-relleno.ok      { background: #2e9e6b; }
+.barra-relleno.bajo    { background: #e0a030; }
+.barra-relleno.agotado { background: #c0334d; }
+
+/* Paginación */
+.paginacion { display: flex; justify-content: space-between; align-items: center; padding: 16px 8px 4px; }
+
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+.kpi { background: #fff; border-radius: 16px; padding: 18px 20px; border: 1px solid #f1e3e6; }
+.kpi span { display: block; color: #8a7077; font-size: 13px; }
+.kpi strong { font-size: 26px; color: #b94d6a; }
+
+.reporte-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .reporte-grid, .kpis { grid-template-columns: 1fr; } }
+
+.pos { width: 40px; text-align: center; font-weight: 700; color: #8a7077; }
+.detalle { font-size: 12px; color: #8a7077; }
+.monto { text-align: right; white-space: nowrap; }
+.top1 { background: #fff8e6; }
+.barra { width: 100%; }

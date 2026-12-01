@@ -6,7 +6,9 @@ const enlaces = [
   { ruta: "/admin/pedidos", etiqueta: "Pedidos" },
   { ruta: "/admin/productos", etiqueta: "Productos" },
   { ruta: "/admin/inventario", etiqueta: "Inventario" },
+
   { ruta: "/admin/clientes", etiqueta: "Clientes" },
+   { ruta: "/admin/reportes", etiqueta: "Reportes" },
   { ruta: "/admin/configuracion", etiqueta: "Configuración" },
 ];
 

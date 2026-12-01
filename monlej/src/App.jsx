@@ -18,6 +18,8 @@ import Productos from "./pages/Productos";
 import Pedidos from "./pages/Pedidos";
 import Clientes from "./pages/Clientes";
 import Configuracion from "./pages/Configuracion";
+import Reportes from "./pages/Reportes";
+
 
 export default function App() {
   return (
@@ -47,6 +49,7 @@ export default function App() {
           <Route path="Inventario" element={<Inventario />} />
           <Route path="clientes" element={<Clientes />} />
           <Route path="configuracion" element={<Configuracion />} />
+          <Route path="reportes" element={<Reportes />} />
         </Route>
       </Routes>
 

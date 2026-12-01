@@ -1,9 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import * as XLSX from "xlsx";
 import { api } from "../services/api";
 
 const productoVacio = {
   categoria_id: "", nombre: "", descripcion: "", precio: "",
   personalizable: false, destacado: false, activo: true,
+};
+
+const aBool = (v, porDefecto = false) => {
+  if (v === undefined || v === null || v === "") return porDefecto;
+  return ["si", "sí", "1", "true", "yes", "x"].includes(String(v).trim().toLowerCase());
 };
 
 export default function Productos() {
@@ -19,6 +25,11 @@ export default function Productos() {
   const [editandoId, setEditandoId] = useState(null);
   const [errorForm, setErrorForm] = useState("");
   const [guardando, setGuardando] = useState(false);
+
+  // Importación desde Excel
+  const inputExcel = useRef(null);
+  const [importando, setImportando] = useState(false);
+  const [resultadoImport, setResultadoImport] = useState(null); // { ok, texto }
 
   const cargar = async () => {
     try {
@@ -93,6 +104,57 @@ export default function Productos() {
     }
   };
 
+  const importarExcel = async (e) => {
+    const archivo = e.target.files[0];
+    e.target.value = ""; // permite volver a elegir el mismo archivo
+    if (!archivo) return;
+
+    setImportando(true);
+    setResultadoImport(null);
+    try {
+      const libro = XLSX.read(await archivo.arrayBuffer());
+      const hoja = libro.Sheets[libro.SheetNames[0]];
+      const filas = XLSX.utils.sheet_to_json(hoja, { defval: "" });
+
+      // Normaliza los encabezados (minúsculas y sin espacios)
+      const nuevos = filas.map((f) => {
+        const n = Object.fromEntries(
+          Object.entries(f).map(([k, v]) => [k.trim().toLowerCase(), v])
+        );
+        return {
+          nombre: String(n.nombre ?? "").trim(),
+          categoria: n.categoria,
+          precio: n.precio,
+          descripcion: n.descripcion,
+          personalizable: aBool(n.personalizable),
+          destacado: aBool(n.destacado),
+          activo: aBool(n.activo, true),
+        };
+      });
+
+      const r = await api("/api/inventario/productos/importar", {
+        method: "POST",
+        body: JSON.stringify({ productos: nuevos }),
+      });
+      setResultadoImport({ ok: true, texto: `Listo: se importaron ${r.insertados} productos.` });
+      cargar();
+    } catch (err) {
+      setResultadoImport({ ok: false, texto: err.message });
+    } finally {
+      setImportando(false);
+    }
+  };
+
+  const descargarPlantilla = () => {
+    const hoja = XLSX.utils.aoa_to_sheet([
+      ["nombre", "categoria", "precio", "descripcion", "personalizable", "destacado", "activo"],
+      ["Delantal folclórico", "Vestuario folclórico", 25000, "Delantal bordado", "si", "no", "si"],
+    ]);
+    const libro = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(libro, hoja, "Productos");
+    XLSX.writeFile(libro, "plantilla_productos.xlsx");
+  };
+
   return (
     <>
       <header className="admin-header">
@@ -100,8 +162,30 @@ export default function Productos() {
           <h1>Productos</h1>
           <p>Tu catálogo de productos a la venta</p>
         </div>
-        <button className="btn-primary" onClick={abrirNuevo}>+ Agregar producto</button>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <button className="btn-sec" onClick={descargarPlantilla}>Descargar plantilla</button>
+          <button className="btn-sec" onClick={() => inputExcel.current.click()} disabled={importando}>
+            {importando ? "Importando..." : "Importar Excel"}
+          </button>
+          <button className="btn-primary" onClick={abrirNuevo}>+ Agregar producto</button>
+          <input
+            ref={inputExcel}
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            onChange={importarExcel}
+            style={{ display: "none" }}
+          />
+        </div>
       </header>
+
+      {resultadoImport && (
+        <p
+          className={resultadoImport.ok ? "" : "login-error"}
+          style={resultadoImport.ok ? { color: "#2e7d4f", fontWeight: 600 } : undefined}
+        >
+          {resultadoImport.texto}
+        </p>
+      )}
 
       <div className="filtros">
         <input

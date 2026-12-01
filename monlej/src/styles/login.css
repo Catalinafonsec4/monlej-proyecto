@@ -237,3 +237,23 @@
     display: none;
   }
 }
+
+.login-main {
+  position: relative; /* para que el botón se ancle a este panel */
+}
+
+.btn-home {
+  position: absolute;
+  top: 24px;
+  right: 32px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid #e3c9d0;
+  background: #fff;
+  color: #b94d6a;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.btn-home:hover { background: #fbe8ec; }

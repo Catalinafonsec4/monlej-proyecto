@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import "../styles/login.css";
 
@@ -52,6 +52,10 @@ const [loading, setLoading] = useState(false);
 
       {/* Formulario */}
       <main className="login-main">
+              {/* Formulario */}
+      
+        <Link to="/" className="btn-home">← Volver al inicio</Link>
+
         <form className="login-card" onSubmit={handleSubmit}>
           <h2>Bienvenida de vuelta</h2>
           <p className="login-subtitle">Ingresa tus datos para acceder al panel.</p>
